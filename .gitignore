@@ -1,0 +1,11 @@
+﻿venv/
+.venv/
+__pycache__/
+*.pyc
+data/input_videos/*.mp4
+data/input_videos/*.mkv
+data/output_videos/*.mp4
+data/reference_faces/*.jpg
+!data/**/.gitkeep
+.vscode/
+.DS_Store
