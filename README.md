@@ -21,7 +21,7 @@ Detect a specific person in videos using deep learning — real-time, CPU-friend
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/face_recognition_system.git
+git clone https://github.com/ShehryarRaza09/face_recognition_system.git
 cd face_recognition_system
 ```
 
@@ -70,6 +70,10 @@ Press **Q** to quit, **SPACE** to pause.
 ```
 face_recognition_system/
 ├── detect_multi.py          # Main detection script (multi-reference)
+├── detect_fast.py           # Faster single-reference version
+├── detect_person.py         # Simple single-reference version
+├── auto_test.py             # Headless run that reports similarity stats
+├── check_image.py           # Check that a reference photo contains a detectable face
 ├── extract_frames.py        # Extract frames from video as references
 ├── record_test.py           # Record yourself with webcam
 ├── requirements.txt
@@ -84,7 +88,8 @@ face_recognition_system/
 ## 🎓 How It Works
 
 1. **MTCNN** detects all faces in each frame
-2. **FaceNet** converts each face to a 512-D embedding
+2. **FaceNet** (InceptionResnetV1, VGGFace2 weights) converts each face – standardized as `(pixel − 127.5) / 128`, the
+   preprocessing the model was trained with – into a 512-D embedding
 3. **Cosine similarity** compares each face to the reference embeddings
 4. If similarity **≥ threshold** → it's the target → red block
 5. Best match across **all reference images** is used for maximum accuracy
