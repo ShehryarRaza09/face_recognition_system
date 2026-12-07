@@ -3,6 +3,7 @@ Record your face + video for testing (uses your webcam)
 """
 import cv2
 import os
+import time
 
 os.makedirs("data/reference_faces", exist_ok=True)
 os.makedirs("data/input_videos", exist_ok=True)
@@ -42,9 +43,16 @@ print("=" * 60)
 print("Move around, turn head. Press Q to stop recording.\n")
 
 cap = cv2.VideoCapture(0)
-fps = 30
 w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
 h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+
+# Measure the real camera speed so the video plays back at normal speed
+# (webcams often deliver 15-25 FPS, not 30)
+start, n = time.time(), 0
+while n < 20 and cap.read()[0]:
+    n += 1
+fps = max(5.0, min(60.0, n / max(time.time() - start, 1e-3)))
+print(f"Camera speed: {fps:.1f} FPS")
 writer = cv2.VideoWriter("data/input_videos/crowd.mp4",
                          cv2.VideoWriter_fourcc(*'mp4v'), fps, (w, h))
 
@@ -66,4 +74,4 @@ cap.release()
 writer.release()
 
 print(f"\n✅ Video saved ({frames} frames)")
-print("\n🎬 Now run:  python detect_person.py")
+print("\n🎬 Now run:  python detect_multi.py")

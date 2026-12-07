@@ -43,9 +43,33 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 4. Add your files
+### 4. Run the app (easiest)
 
-Place your files in the correct folders:
+```bash
+streamlit run app.py
+```
+
+The Face Search app opens in your browser:
+
+1. **Add photos of the person** - upload several photos (front, turned left/right,
+   different light) or take them with the webcam. Each photo is checked for a face.
+2. **Choose where to look:**
+   - **A video file** - upload any video (mp4, avi, mov, mkv, webm). The app shows a live
+     preview while it searches, then the result video, the times when the person appears,
+     the best matching frames and a download button.
+   - **Live webcam** - the person is marked live on the camera feed, using the same
+     detection and matching as the video search.
+3. Adjust the **match threshold** in the sidebar (higher = fewer false matches).
+
+### 5. Or use the command line
+
+Take reference photos with the webcam (SPACE = photo, Q = done):
+
+```bash
+python capture_reference.py          # add --clear to delete old photos first
+```
+
+Or place your files in the folders yourself:
 
 ```
 data/
@@ -57,10 +81,12 @@ data/
     └── crowd.mp4        ← Video to process
 ```
 
-### 5. Run detection
+Then search a video - a file picker asks which video to use:
 
 ```bash
-python detect_multi.py
+python detect_multi.py                       # pick the video in a dialog
+python detect_multi.py --video my_video.mp4  # or pass it directly
+python detect_multi.py --threshold 0.6       # stricter matching
 ```
 
 Press **Q** to quit, **SPACE** to pause.
@@ -69,7 +95,10 @@ Press **Q** to quit, **SPACE** to pause.
 
 ```
 face_recognition_system/
-├── detect_multi.py          # Main detection script (multi-reference)
+├── app.py                   # Face Search app (photos + video or live webcam)
+├── face_core.py             # Shared detection / recognition code used by the app
+├── capture_reference.py     # Take reference photos with the webcam
+├── detect_multi.py          # Command-line search (multi-reference, picks the video)
 ├── detect_fast.py           # Faster single-reference version
 ├── detect_person.py         # Simple single-reference version
 ├── auto_test.py             # Headless run that reports similarity stats

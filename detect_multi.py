@@ -14,11 +14,42 @@ import numpy as np
 from facenet_pytorch import MTCNN, InceptionResnetV1
 from sklearn.preprocessing import normalize
 
+import argparse
+
 # ============ CONFIG ============
-REFERENCE_PATTERN = "data/reference_faces/target_*.jpg"
-LEGACY_REFERENCE = "data/reference_faces/target.jpg"  # fallback
-VIDEO_PATH = "data/input_videos/crowd.mp4"
-THRESHOLD = 0.55
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+REFERENCE_PATTERN = os.path.join(BASE_DIR, "data", "reference_faces", "target_*.jpg")
+LEGACY_REFERENCE = os.path.join(BASE_DIR, "data", "reference_faces", "target.jpg")  # fallback
+DEFAULT_VIDEO = os.path.join(BASE_DIR, "data", "input_videos", "crowd.mp4")
+OUTPUT_VIDEO = os.path.join(BASE_DIR, "data", "output_videos", "detected.mp4")
+
+
+def choose_video():
+    """Open a file picker so the user can choose (upload) any video."""
+    try:
+        import tkinter as tk
+        from tkinter import filedialog
+        root = tk.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        path = filedialog.askopenfilename(
+            title="Choose a video to search for the person",
+            initialdir=os.path.dirname(DEFAULT_VIDEO),
+            filetypes=[("Videos", "*.mp4 *.avi *.mov *.mkv *.wmv *.webm *.m4v"),
+                       ("All files", "*.*")])
+        root.destroy()
+        return path or None
+    except Exception as e:  # no display / tkinter missing
+        print(f"⚠️  File picker unavailable ({e})")
+        return None
+
+
+parser = argparse.ArgumentParser(description="Find the person from data/reference_faces in a video")
+parser.add_argument("--video", help="Video file to search (default: opens a file picker)")
+parser.add_argument("--threshold", type=float, default=0.55,
+                    help="Similarity needed to mark a face as the target (0-1)")
+args = parser.parse_args()
+THRESHOLD = args.threshold
 
 # Speed tuning
 PROCESS_WIDTH = 480       # smaller = faster (try 384 if still slow)
@@ -93,7 +124,8 @@ def load_reference_embeddings():
     
     if not paths:
         print(f"❌ No reference images found!")
-        print(f"   Add files like: data/reference_faces/target_1.jpg, target_2.jpg, ...")
+        print(f"   Take photos with:  python capture_reference.py")
+        print(f"   or add files like: data/reference_faces/target_1.jpg, target_2.jpg, ...")
         sys.exit(1)
     
     print(f"📸 Loading {len(paths)} reference image(s):")
@@ -124,6 +156,14 @@ def load_reference_embeddings():
 
 
 ref_embeddings = load_reference_embeddings()
+
+VIDEO_PATH = args.video or choose_video()
+if not VIDEO_PATH:
+    if os.path.exists(DEFAULT_VIDEO):
+        VIDEO_PATH = DEFAULT_VIDEO
+    else:
+        print("❌ No video chosen. Run again and pick a video, or use --video path/to/video.mp4")
+        sys.exit(1)
 
 # ============ PROCESS VIDEO ============
 print(f"\n🎬 Playing: {VIDEO_PATH}")
@@ -166,8 +206,8 @@ win_h = int(h * ratio)
 print(f"🖥️  Screen: {screen_w}x{screen_h} → Window: {win_w}x{win_h}")
 
 # Output writer (original size)
-os.makedirs("data/output_videos", exist_ok=True)
-out = cv2.VideoWriter("data/output_videos/detected.mp4",
+os.makedirs(os.path.dirname(OUTPUT_VIDEO), exist_ok=True)
+out = cv2.VideoWriter(OUTPUT_VIDEO,
                       cv2.VideoWriter_fourcc(*'mp4v'), fps, (w, h))
 
 # Create resizable window with fit size
@@ -248,6 +288,8 @@ while True:
     key = cv2.waitKey(frame_delay) & 0xFF
     if key == ord('q'):
         break
+    if cv2.getWindowProperty(WIN_NAME, cv2.WND_PROP_VISIBLE) < 1:
+        break  # window closed with the X button
     elif key == ord(' '):
         paused = not paused
 
@@ -258,4 +300,4 @@ cv2.destroyAllWindows()
 print(f"\n📊 DONE")
 print(f"   Frames: {frame_num}")
 print(f"   Target hits: {hits}")
-print(f"   Output: data/output_videos/detected.mp4")
+print(f"   Output: {OUTPUT_VIDEO}")
