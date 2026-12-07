@@ -1,7 +1,7 @@
 """
 ⚡ FAST Multi-Reference Face Recognition
 - Loads ALL images matching: data/reference_faces/target_*.jpg
-- Averages their embeddings for better accuracy
+- Compares each face against every reference and keeps the best match
 - Resizes display window to fit screen
 """
 
@@ -40,7 +40,8 @@ def encode_face(face_img):
     try:
         face_img = cv2.resize(face_img, (160, 160))
         if face_img.dtype == np.uint8:
-            face_img = face_img.astype(np.float32) / 255.0
+            # FaceNet (vggface2) expects fixed_image_standardization: (x - 127.5) / 128
+            face_img = (face_img.astype(np.float32) - 127.5) / 128.0
         tensor = torch.tensor(face_img).permute(2, 0, 1).float().unsqueeze(0).to(device)
         with torch.no_grad():
             emb = facenet(tensor).cpu().numpy()

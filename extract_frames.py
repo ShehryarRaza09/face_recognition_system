@@ -1,11 +1,22 @@
 """Extract frames from video to use as reference images"""
-import cv2
+import glob
 import os
+import re
+
+import cv2
 
 video = "data/input_videos/crowd.mp4"
 cap = cv2.VideoCapture(video)
 total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-fps = cap.get(cv2.CAP_PROP_FPS)
+if not cap.isOpened():
+    raise SystemExit(f"Cannot open video: {video}")
+fps = cap.get(cv2.CAP_PROP_FPS) or 30.0  # some files report 0 FPS
+
+# Continue numbering after any existing target_N.jpg so nothing is overwritten
+os.makedirs("data/reference_faces", exist_ok=True)
+existing = [int(m.group(1)) for p in glob.glob("data/reference_faces/target_*.jpg")
+            if (m := re.search(r"target_(\d+)\.jpg$", p))]
+next_index = max(existing, default=0) + 1
 
 print(f"Video: {total} frames @ {fps:.1f} FPS")
 print("SPACE=save frame | D=+3s | A=-3s | Q=quit\n")
@@ -27,7 +38,8 @@ while True:
     if key == ord('q'):
         break
     elif key == ord(' '):
-        path = f"data/reference_faces/target_{saved+1}.jpg"
+        path = f"data/reference_faces/target_{next_index}.jpg"
+        next_index += 1
         cv2.imwrite(path, frame)
         print(f"✅ {path}")
         saved += 1
