@@ -5,3 +5,4 @@ numpy
 scikit-learn
 facenet-pytorch
 tqdm
+streamlit>=1.36
